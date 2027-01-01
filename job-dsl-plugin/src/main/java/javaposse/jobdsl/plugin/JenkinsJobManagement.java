@@ -4,6 +4,7 @@ import static hudson.model.Result.UNSTABLE;
 import static hudson.model.View.createViewFromXML;
 import static java.lang.String.format;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMessage;
 
 import com.cloudbees.hudson.plugins.folder.AbstractFolder;
 import com.cloudbees.hudson.plugins.folder.AbstractFolderProperty;
@@ -253,7 +254,7 @@ public class JenkinsJobManagement extends AbstractJobManagement {
                         format(Messages.CreateView_UnsupportedParent(), parent.getFullName(), parent.getClass()));
             }
         } catch (IOException e) {
-            throw new DslException(e);
+            throw new DslException(format(Messages.CreateOrUpdateView_Exception(), path, getRootCauseMessage(e)), e);
         }
     }
 
@@ -692,7 +693,8 @@ public class JenkinsJobManagement extends AbstractJobManagement {
             item.updateByXml(streamSource);
             notifyItemUpdated(item, dslItem);
         } catch (IOException e) {
-            throw new DslException(e);
+            throw new DslException(
+                    format(Messages.CreateOrUpdateItem_Exception(), item.getFullName(), getRootCauseMessage(e)), e);
         }
         return true;
     }
@@ -751,7 +753,7 @@ public class JenkinsJobManagement extends AbstractJobManagement {
                         format(Messages.CreateItem_UnsupportedParent(), parent.getFullName(), parent.getClass()));
             }
         } catch (IOException e) {
-            throw new DslException(e);
+            throw new DslException(format(Messages.CreateOrUpdateItem_Exception(), path, getRootCauseMessage(e)), e);
         }
     }
 

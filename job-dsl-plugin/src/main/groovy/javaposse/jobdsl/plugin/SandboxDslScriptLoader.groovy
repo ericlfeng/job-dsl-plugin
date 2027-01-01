@@ -2,7 +2,7 @@ package javaposse.jobdsl.plugin
 
 import hudson.model.Item
 import hudson.security.ACL
-import javaposse.jobdsl.dsl.DslException
+import javaposse.jobdsl.dsl.DslScriptException
 import javaposse.jobdsl.dsl.JobManagement
 import javaposse.jobdsl.dsl.ScriptRequest
 import jenkins.model.Jenkins
@@ -54,7 +54,7 @@ class SandboxDslScriptLoader extends SecureDslScriptLoader {
             return super.runScriptEngine(scriptRequest, groovyShell)
         } catch (RejectedAccessException e) {
             ScriptApproval.get().accessRejected(e, ApprovalContext.create().withItem(seedJob))
-            throw new DslException(e.message, e)
+            throw new DslScriptException(e.message, e)
         }
     }
 

@@ -1144,7 +1144,8 @@ class JenkinsJobManagementSpec extends Specification {
         jobManagement.createOrUpdateView('test-view', '<hudson.model.ListView', false)
 
         then:
-        thrown(DslException)
+        Exception e = thrown(DslException)
+        e.message.startsWith('Could not create or update view "test-view": ')
     }
 
     def 'readFileFromWorkspace with exception'() {

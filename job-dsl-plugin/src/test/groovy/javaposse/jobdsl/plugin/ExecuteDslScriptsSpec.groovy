@@ -2207,6 +2207,27 @@ folder('folder-a/folder-b') {
         ScriptApproval.get().pendingSignatures*.signature == ['staticMethod java.lang.System exit int']
     }
 
+    def 'log says which item could not be saved and why'() {
+        setup:
+        FreeStyleProject job = jenkinsRule.createFreeStyleProject('seed')
+        job.buildersList.add(new ExecuteDslScripts("job('test-job') { description('lorem\\u0001ipsum') }"))
+
+        when: 'the item is new'
+        FreeStyleBuild build = job.scheduleBuild2(0).get()
+
+        then:
+        build.result == FAILURE
+        build.log =~ /ERROR: Could not create or update item "test-job": .*invalid XML character/
+
+        when: 'the item exists'
+        jenkinsRule.createFreeStyleProject('test-job')
+        build = job.scheduleBuild2(0).get()
+
+        then:
+        build.result == FAILURE
+        build.log =~ /ERROR: Could not create or update item "test-job": .*invalid XML character/
+    }
+
     def 'cannot import compiled class from workspace'() {
         setup:
         String script = 'import ScriptHelper\njob(ScriptHelper.foo()) { description("foo") }'
@@ -2233,7 +2254,7 @@ folder('folder-a/folder-b') {
 
         then:
         build.result == FAILURE
-        build.log.contains('Scripts not permitted to use staticMethod ScriptHelper foo')
+        build.log.contains('(script, line 2) Scripts not permitted to use staticMethod ScriptHelper foo')
         ScriptApproval.get().pendingSignatures*.signature == ['staticMethod ScriptHelper foo']
     }
 
