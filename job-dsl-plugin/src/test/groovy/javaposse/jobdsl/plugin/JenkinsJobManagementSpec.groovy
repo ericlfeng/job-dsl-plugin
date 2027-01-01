@@ -932,6 +932,61 @@ class JenkinsJobManagementSpec extends Specification {
         actual.properties.get(FolderConfigFileProperty).configs*.id == ['new-id']
     }
 
+    def 'createOrUpdateConfig should preserve the views of a Folder'() {
+        setup:
+        Folder folder = jenkinsRule.createProject(Folder, 'folder')
+        ListView view = new ListView('my-view', folder)
+        view.description = 'alpha\r\nbeta'
+        folder.addView(view)
+        folder.primaryView = view
+        Item item = new javaposse.jobdsl.dsl.Folder(jobManagement, 'folder')
+        item.description('new description')
+
+        when:
+        jobManagement.createOrUpdateConfig(item, false)
+
+        then:
+        Folder actual = Items.load(jenkinsRule.jenkins, folder.rootDir) as Folder
+        actual.description == 'new description'
+        actual.views*.viewName == ['All', 'my-view']
+        actual.getView('my-view').description == 'alpha\r\nbeta'
+        actual.getView('my-view').owner == actual
+        actual.primaryView.viewName == 'my-view'
+    }
+
+    def 'createOrUpdateConfig should set the primary view from the script and preserve the views of a Folder'() {
+        setup:
+        Folder folder = jenkinsRule.createProject(Folder, 'folder')
+        folder.addView(new ListView('one', folder))
+        folder.addView(new ListView('two', folder))
+        folder.primaryView = folder.getView('one')
+        Item item = new javaposse.jobdsl.dsl.Folder(jobManagement, 'folder')
+        item.primaryView('two')
+
+        when:
+        jobManagement.createOrUpdateConfig(item, false)
+
+        then:
+        Folder actual = jenkinsRule.jenkins.getItem('folder') as Folder
+        actual.views*.viewName == ['All', 'one', 'two']
+        actual.primaryView.viewName == 'two'
+    }
+
+    def 'createOrUpdateConfig should use the views from the script if it defines them within the Folder'() {
+        setup:
+        Folder folder = jenkinsRule.createProject(Folder, 'folder')
+        folder.addView(new ListView('old-view', folder))
+        Item item = new javaposse.jobdsl.dsl.Folder(jobManagement, 'folder')
+        item.views { listView('new-view') }
+
+        when:
+        jobManagement.createOrUpdateConfig(item, false)
+
+        then:
+        Folder actual = jenkinsRule.jenkins.getItem('folder') as Folder
+        actual.views*.viewName == ['all', 'new-view']
+    }
+
     def 'createOrUpdateConfig should ignore other properties on the Folder'() {
         setup:
         Folder folder = jenkinsRule.createProject(Folder, 'folder')

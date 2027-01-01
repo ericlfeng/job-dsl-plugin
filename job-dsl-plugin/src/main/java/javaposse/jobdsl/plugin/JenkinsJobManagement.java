@@ -9,6 +9,7 @@ import com.cloudbees.hudson.plugins.folder.AbstractFolder;
 import com.cloudbees.hudson.plugins.folder.AbstractFolderProperty;
 import com.cloudbees.hudson.plugins.folder.Folder;
 import com.cloudbees.hudson.plugins.folder.properties.FolderCredentialsProvider.FolderCredentialsProperty;
+import com.cloudbees.hudson.plugins.folder.views.DefaultFolderViewHolder;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Iterables;
 import groovy.util.Node;
@@ -620,7 +621,7 @@ public class JenkinsJobManagement extends AbstractJobManagement {
 
     private boolean updateExistingItem(AbstractItem item, javaposse.jobdsl.dsl.Item dslItem) {
         mergeCredentials(item, dslItem);
-        String config = mergeConfigFiles(item, dslItem);
+        String config = mergeViewsAndConfigFiles(item, dslItem);
 
         item.checkPermission(Item.EXTENDED_READ);
 
@@ -820,6 +821,19 @@ public class JenkinsJobManagement extends AbstractJobManagement {
             LOGGER.log(Level.FINE, format("Merging credentials for %s", item.getName()));
             DslItemConfigurer.mergeCredentials(maybeProperty.get(), dslItem);
         }
+    }
+
+    /**
+     * Returns the XML of the DSL item. It keeps the views of a folder, unless the script defines views in the folder
+     * itself. The views are part of the folder's configuration, but users and other scripts can add them too.
+     */
+    private String mergeViewsAndConfigFiles(AbstractItem item, javaposse.jobdsl.dsl.Item dslItem) {
+        if (item instanceof Folder folder && folder.getFolderViews() instanceof DefaultFolderViewHolder) {
+            LOGGER.log(Level.FINE, format("Merging views for %s", item.getName()));
+            DslItemConfigurer.omitDefaultViews(folder, dslItem);
+            return DslItemConfigurer.insertViews(folder, mergeConfigFiles(item, dslItem));
+        }
+        return mergeConfigFiles(item, dslItem);
     }
 
     /**

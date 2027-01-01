@@ -118,6 +118,9 @@ listView('project-a/pipeline')
 folder('project-a/testing')
 ```
 
+When a folder is updated, it keeps its views, for example views added by users or by other scripts. The views are only
+replaced if the script defines views within the `folder` closure.
+
 # Config File
 
 When the [Config File Provider Plugin](https://wiki.jenkins-ci.org/display/JENKINS/Config+File+Provider+Plugin) has been
